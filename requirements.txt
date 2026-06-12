@@ -1,1 +1,5 @@
+# please install torch by yourself
+# this project is tested on torch 2.12.0+cu132
 scipy
+tensorboard
+matplotlib

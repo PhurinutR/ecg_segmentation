@@ -58,26 +58,49 @@ def zscore_per_lead(ecg: np.ndarray, eps: float = 1e-6) -> np.ndarray:
     return (ecg - mean) / (std + eps)
 
 
-def random_temporal_crop(ecg: np.ndarray, length: int, rng: np.random.Generator) -> np.ndarray:
-    """Crop (C, T) to (C, length) with random start; if T < length, pad with edge values."""
+def random_temporal_crop(
+    ecg: np.ndarray, length: int, rng: np.random.Generator
+) -> tuple[np.ndarray, int, int]:
+    """Take a ``(C, length)`` window from ``(C, T)``.
+
+    * ``T >= length``: random crop.
+    * ``T <  length``: keep the whole signal and edge-pad to ``length`` with a
+      random left offset (so the real signal can sit anywhere in the window).
+
+    Returns ``(window, start, end)`` with the alignment invariant
+    ``window[:, j] == original[start + j]`` over the real region and
+    ``end = start + length``. When padded, ``start`` is **negative**
+    (``= -pad_left``) so the dataset's ``sample - start`` rebasing maps each
+    annotation onto the correct output index.
+    """
     c, t = ecg.shape
     if t >= length:
         start = int(rng.integers(0, t - length + 1))
-        return ecg[:, start : start + length].copy()
-    pad = length - t
-    left = int(rng.integers(0, pad + 1))
-    return np.pad(ecg, ((0, 0), (left, pad - left)), mode="edge")
+        return ecg[:, start : start + length].copy(), start, start + length
+
+    pad_left = int(rng.integers(0, length - t + 1))
+    pad_right = length - t - pad_left
+    out = np.pad(ecg, ((0, 0), (pad_left, pad_right)), mode="edge")
+    start = -pad_left
+    return out, start, start + length
 
 
-def center_temporal_crop(ecg: np.ndarray, length: int) -> np.ndarray:
-    """Center crop or symmetric pad to length."""
+def center_temporal_crop(ecg: np.ndarray, length: int) -> tuple[np.ndarray, int, int]:
+    """Center crop ``(C, T)`` to ``(C, length)``, or symmetric edge-pad if ``T < length``.
+
+    Same alignment convention as :func:`random_temporal_crop`
+    (``end = start + length``; ``start`` is negative when the signal is padded).
+    """
     c, t = ecg.shape
     if t >= length:
         start = (t - length) // 2
-        return ecg[:, start : start + length].copy()
-    pad = length - t
-    left = pad // 2
-    return np.pad(ecg, ((0, 0), (left, pad - left)), mode="edge")
+        return ecg[:, start : start + length].copy(), start, start + length
+
+    pad_left = (length - t) // 2
+    pad_right = length - t - pad_left
+    out = np.pad(ecg, ((0, 0), (pad_left, pad_right)), mode="edge")
+    start = -pad_left
+    return out, start, start + length
 
 
 def preprocess_ecg(
@@ -100,11 +123,11 @@ def preprocess_ecg(
         rng = np.random.default_rng()
     x = bandpass_filter(ecg_leads_first, fs=fs)
     if training:
-        x = random_temporal_crop(x, signal_length, rng)
+        x, start, end = random_temporal_crop(x, signal_length, rng)
     else:
-        x = center_temporal_crop(x, signal_length)
+        x, start, end = center_temporal_crop(x, signal_length)
     x = zscore_per_lead(x)
-    return x.astype(np.float32)
+    return x.astype(np.float32), start, end
 
 
 def ptbxl_wfdb_to_leads_first(p_signal: np.ndarray) -> np.ndarray:

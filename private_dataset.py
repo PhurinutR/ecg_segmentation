@@ -123,7 +123,7 @@ class PrivateDataset(Dataset):
         return payload
 
     def _choose_record_path(self) -> Path:
-        pick_normal = bool(self._rng_base.random() < 0.5)
+        pick_normal = bool(self._rng_base.random() < 1.0) # use only normal for this downstream task
 
         if pick_normal and self._normal_records:
             idx = int(self._rng_base.integers(0, len(self._normal_records)))
@@ -149,7 +149,7 @@ class PrivateDataset(Dataset):
             rng = np.random.default_rng(int(self._rng_base.integers(0, 2**31)) ^ (idx * 100003))
         else:
             rng = np.random.default_rng(0)
-        x = pre.preprocess_ecg(
+        x, start, end = pre.preprocess_ecg(
             x,
             fs=self.fs,
             training=self.training,
@@ -160,12 +160,18 @@ class PrivateDataset(Dataset):
         ecg_id = str(payload.get("rid", record_path.stem))
         mi = bool(payload.get("mi", "mi_data_ann" in record_path.name))
         normal = bool(payload.get("normal", "normal" in record_path.parts))
+        annotations = (payload.get("annotations") or {}).get("unified_ann", []) or []
+        # keep annotation that is within the start and end
+        annotations = [ann for ann in annotations if ann["start_sample"] >= start and ann["end_sample"] < end]
+        # rebase the annotation start and end
+        annotations = [{"start_sample": ann["start_sample"] - start, "end_sample": ann["end_sample"] - start, "color": ann["color"], "label": ann["label"]} for ann in annotations]
 
         return {
             "ecg": torch.from_numpy(x),
             "ecg_id": ecg_id,
             "mi": mi,
             "normal": normal,
+            "annotations": annotations,
         }
 
 
