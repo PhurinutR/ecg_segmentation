@@ -13,7 +13,7 @@ python train.py --epochs 30 --batch-size 32 --freeze-epochs 3 --ckpt-every 5
 ## Inferencing
 
 ```bash
-python inference.py --json SOME.json --plot ./result/out.png --json-out ./result/dets.json
+python inference.py --json <filename here>.json --plot ./result/out.png --json-out ./result/dets.json
 ```
 
 If you want to compare the prediction against the ground truth include ``--show-gt``, and use ``--lead <input a number between 0-11>`` to select the lead index to plot. Default will plot lead II (index = 1).

@@ -1,3 +1,4 @@
 private_ecg_dataset/
 __pycache__/
 runs/
+result/
