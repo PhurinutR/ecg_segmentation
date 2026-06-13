@@ -1,27 +1,7 @@
 """Training entry point: ECG wave delineation (MAE encoder + 1D YOLO head).
 
-Fine-tuning schedule
---------------------
-1. Phase 1 (epochs < ``--freeze-epochs``): encoder FROZEN, train head only
-   (linear-probe) for a stable start from the MAE weights.
-2. Phase 2: encoder UNFROZEN, fine-tuned with a smaller LR than the head.
-
 Loss is the multi-component YOLOv8-style ``YoloSegLoss``
-(BCE cls + DIoU box + DFL) defined in ``xseg/pipeline.py``.
-
-Monitoring (TensorBoard)
-------------------------
-Scalars (per-step train loss, per-epoch train/val losses, learning rates) and
-prediction figures are written to ``--log-dir``. Launch with::
-
-    tensorboard --logdir runs
-
-Examples
---------
-    python train.py
-    python train.py --epochs 30 --batch-size 16 --freeze-epochs 3
-    python train.py --device cpu --steps-per-epoch 4 --val-steps 2  # quick check
-"""
+(BCE cls + DIoU box + DFL) defined in ``xseg/pipeline.py``."""
 
 from __future__ import annotations
 
@@ -44,9 +24,9 @@ import torch
 from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 
-from mae_config import MAEConfig
+from xseg.modules.mae_config import MAEConfig
 from private_dataset import PrivateDataset
-from pipeline import (
+from xseg.pipeline import (
     XSegModel,
     YoloSegLoss,
     CLASS_NAMES,

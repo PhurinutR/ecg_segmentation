@@ -1,23 +1,3 @@
-"""End-to-end ECG wave-delineation pipeline (MAE encoder + 1D YOLO head).
-
-Task framing
-------------
-The dataset provides lead-*unified* wave annotations (P / QRS / T) as
-``{start_sample, end_sample, label}`` intervals already cropped & rebased into
-``[0, signal_length)``. We treat the encoder's N time-patches (optionally
-upsampled) as a 1D YOLO grid (one "cell" per step) and detect waves as 1D
-"objects" via an anchor-free, decoupled head.
-
-Loss (modern YOLOv8-style, see :class:`YoloSegLoss`)
-    L = w_cls * BCE(cls)  +  w_box * (1 - DIoU)  +  w_dfl * DFL
-There is no separate objectness branch: confidence is folded into the class
-score (background cells get an all-zero class target), exactly as in YOLOv8+.
-
-This module is a library (model + loss + targets + decode + collate).
-Run ``python xseg/pipeline.py`` for a shape smoke-test, and ``python train.py``
-for actual training.
-"""
-
 from __future__ import annotations
 
 import sys
@@ -34,9 +14,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from mae_config import MAEConfig
-from encoder import ECGEncoderBackbone
-from yolo_head import ECGYOLOHead
+from .modules.mae_config import MAEConfig
+from .modules.encoder import ECGEncoderBackbone
+from .modules.yolo_head import ECGYOLOHead
 
 
 # Annotation label (Chinese in source JSON) -> class index.
