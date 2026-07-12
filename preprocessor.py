@@ -130,7 +130,7 @@ def preprocess_ecg(
     return x.astype(np.float32), start, end
 
 
-def ptbxl_wfdb_to_leads_first(p_signal: np.ndarray) -> np.ndarray:
+def wfdb_to_leads_first(p_signal: np.ndarray) -> np.ndarray:
     """WFDB p_signal is (T, C); return (C, T). Lead order unchanged (I … V6)."""
     if p_signal.ndim != 2:
         raise ValueError("p_signal must be 2-D")

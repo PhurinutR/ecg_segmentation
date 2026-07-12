@@ -3,3 +3,4 @@
 scipy
 tensorboard
 matplotlib
+wfdb
